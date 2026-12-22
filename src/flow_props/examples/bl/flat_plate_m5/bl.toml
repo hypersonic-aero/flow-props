@@ -31,4 +31,4 @@ output = "bl_properties.dat"
 # Specific heat ratio.
 gamma = 1.4
 # Specific gas constant [J/(kg K)].
-gas_constant = 287.15
+gas_constant = 287.0531

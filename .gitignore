@@ -212,3 +212,6 @@ __marimo__/
 fortran_legacy
 
 *DS_Store*
+
+# editor backup files
+*~

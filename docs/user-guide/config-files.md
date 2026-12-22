@@ -38,8 +38,11 @@ They come from the solution's HDF5 attributes (`gamma`, `r_gas`), then a
 ```toml
 [gas]
 gamma        = 1.4
-gas_constant = 287.05
+gas_constant = 287.0531
 ```
+
+The config's values come first, then the file's. There is no default gas: if no source
+gives them, the calculation stops with an error that says where to set them.
 
 ## Calculation Tables
 

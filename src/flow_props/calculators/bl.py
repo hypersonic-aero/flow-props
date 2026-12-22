@@ -124,14 +124,18 @@ def run_case(cfg: BLCaseConfig, config_dir: Path) -> list[str]:
     profiles = extract_profiles(ds, stations, method="grid_line")
 
     # -- compute BL properties per station --
-    gamma, gas_constant = resolve_gas_properties(
-        cfg.gas,
-        ds.attrs,
-        fname,
-        required=cfg.bl.criterion == "htot_derivative",
-        needed_for="the htot_derivative criterion",
-    )
-    table = _compute_bl_table(profiles, cfg.bl, gamma, gas_constant)
+    # gas constants: only the htot_derivative criterion uses them, so only it reads
+    # them (and stops with an error where none are set); the others run without
+    gas_properties: dict[str, float] = {}
+    if cfg.bl.criterion == "htot_derivative":
+        gamma, gas_constant = resolve_gas_properties(
+            cfg.gas,
+            ds.attrs,
+            fname,
+            needed_for="the htot_derivative criterion",
+        )
+        gas_properties = {"gamma": gamma, "gas_constant": gas_constant}
+    table = _compute_bl_table(profiles, cfg.bl, gas_properties)
 
     # -- write output --
     output_path = config_dir / cfg.bl.output
@@ -162,15 +166,15 @@ def run_case(cfg: BLCaseConfig, config_dir: Path) -> list[str]:
 
 
 def _compute_bl_table(
-    profiles: list[dict[str, np.ndarray]], bl_cfg: BLConfig, gamma: float, gas_constant: float
+    profiles: list[dict[str, np.ndarray]], bl_cfg: BLConfig, gas_properties: dict[str, float]
 ) -> dict[str, np.ndarray]:
     """Compute the per-station BL property table.
 
     Args:
         profiles: Extracted wall-normal profiles in station order.
         bl_cfg: Validated BLConfig instance.
-        gamma: Heat capacity ratio for the enthalpy criterion.
-        gas_constant: Specific gas constant for the enthalpy criterion.
+        gas_properties: ``gamma`` and ``gas_constant`` for the enthalpy criterion;
+            empty for a criterion that doesn't use them.
 
     Returns:
         Dict mapping each output column name to a 1-D array over stations.
@@ -219,8 +223,7 @@ def _compute_bl_table(
             threshold=bl_cfg.threshold,
             criterion=bl_cfg.criterion,
             temp=temp,
-            gamma=gamma,
-            gas_constant=gas_constant,
+            **gas_properties,
         )
 
         # wall-to-edge temperature ratio from the first profile point

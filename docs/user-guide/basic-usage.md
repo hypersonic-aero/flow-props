@@ -37,8 +37,9 @@ step 1, or choose one station-selection mode to limit the run.
 
 Only the `htot_derivative` criterion requires gas constants. The tool reads
 `gamma` and `r_gas` from HDF5 attributes, fills missing values from an adjacent
-`flow_conditions.json`, and allows optional `[gas]` overrides. The default
-`velocity_ratio` criterion does not require those values.
+`flow_conditions.json`, and allows optional `[gas]` overrides. Without them, it
+stops with an error that says where to set them. The default `velocity_ratio`
+criterion does not require those values.
 
 ## Compute Boundary-Layer Properties
 
@@ -94,11 +95,15 @@ wall_results = run_wall(
     rho_inf=0.12,
     u_inf=2500.0,
     k_wall=0.03,
-    cp=1005.0,
     T_wall=300.0,
     T_inf=220.0,
 )
 ```
+
+`k_wall`, `rho_inf` and `u_inf` together add the Stanton number, which needs `T_wall`
+and `T_inf`; without them `run_wall` stops with an error. Its `cp` is the perfect-gas
+value $\gamma R/(\gamma - 1)$ from `gamma` (1.4) and `gas_constant` ($R^*/M_0$ of air);
+pass `cp` to set it directly.
 
 ## Typical Workflow
 

@@ -125,7 +125,7 @@ def run_case(cfg: EntropyLayerCaseConfig, config_dir: Path) -> list[str]:
     # resolve the stations and the gas constants (the entropy rise needs both)
     stations = resolve_stations(ds, cfg.stations)
     gamma, gas_constant = resolve_gas_properties(
-        cfg.gas, ds.attrs, fname, required=True, needed_for="the entropy layer"
+        cfg.gas, ds.attrs, fname, needed_for="the entropy layer"
     )
 
     # debug output for devs

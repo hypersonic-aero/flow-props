@@ -1,9 +1,13 @@
 """Entropy layer thickness from wall-normal CFD profiles."""
 
+# --------------------------------------------------
+# load necessary modules
+# --------------------------------------------------
 from __future__ import annotations
 
 import numpy as np
 from cfd_io.dataset import Dataset
+from gas_models.constants import R_AIR
 
 # --------------------------------------------------
 # public constants
@@ -23,7 +27,7 @@ def entropy_difference(
     temp_ref: float,
     pressure_ref: float,
     gamma: float = 1.4,
-    gas_constant: float = 287.05,
+    gas_constant: float = R_AIR,
 ) -> np.ndarray:
     """Compute entropy difference relative to a reference state.
 
@@ -55,7 +59,7 @@ def entropy_layer_thickness(
     criterion: str = ENTROPY_LAYER_WALL_FRACTION,
     threshold: float = 0.25,
     gamma: float = 1.4,
-    gas_constant: float = 287.05,
+    gas_constant: float = R_AIR,
 ) -> float:
     """Compute entropy layer thickness for a single profile.
 
@@ -111,7 +115,7 @@ def run_entropy(
     criterion: str = ENTROPY_LAYER_WALL_FRACTION,
     threshold: float = 0.25,
     gamma: float = 1.4,
-    gas_constant: float = 287.05,
+    gas_constant: float = R_AIR,
     temp_edge: float = 0.0,
     pressure_edge: float = 0.0,
 ) -> list[dict[str, float]]:

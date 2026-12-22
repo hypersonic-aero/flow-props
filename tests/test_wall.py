@@ -1,9 +1,11 @@
 """Tests for flow_props.wall wall quantities."""
 
 import numpy as np
+import pytest
 from cfd_io.dataset import Dataset, Field, StructuredGrid
+from gas_models.constants import R_AIR
 
-from flow_props.wall import skin_friction, wall_heat_flux, wall_shear_stress
+from flow_props.wall import run_wall, skin_friction, wall_heat_flux, wall_shear_stress
 
 
 def _make_wall_dataset(ni: int = 20, nj: int = 30) -> Dataset:
@@ -66,3 +68,42 @@ def test_wall_heat_flux_linear_temp():
     k = 0.025
     qw = wall_heat_flux(ds, k_wall=k)
     np.testing.assert_allclose(qw, -k * 1000.0, rtol=1e-6)
+
+
+def test_run_wall_stanton_needs_temperatures():
+    """The Stanton number needs T_wall and T_inf; tau_w, cf and qw run without them."""
+    ds = _make_wall_dataset()
+
+    # without the Stanton inputs, no temperatures are needed
+    result = run_wall(ds, mu_wall=1e-5, rho_inf=1.0, u_inf=100.0)
+    assert set(result) == {"tau_w", "cf"}
+
+    # with them but without temperatures: a clear error, not a division by zero
+    with pytest.raises(ValueError, match="the Stanton number needs T_wall and T_inf"):
+        run_wall(ds, mu_wall=1e-5, rho_inf=1.0, u_inf=100.0, k_wall=0.025)
+
+
+def test_run_wall_cp_from_gamma_and_gas_constant():
+    """Without cp, St uses gamma R / (gamma - 1) of air; an explicit cp wins."""
+    ds = _make_wall_dataset()
+    inputs = {
+        "mu_wall": 1e-5,
+        "rho_inf": 1.0,
+        "u_inf": 100.0,
+        "k_wall": 0.025,
+        "T_wall": 300.0,
+        "T_inf": 250.0,
+    }
+
+    # St = qw / (rho u cp (T_inf - T_wall)), with qw = -k * 1000 for the linear profile
+    qw = -0.025 * 1000.0
+    flux_scale = 1.0 * 100.0 * (250.0 - 300.0)
+
+    # default: the perfect-gas cp of air
+    cp_air = 1.4 * R_AIR / 0.4
+    st_default = run_wall(ds, **inputs)["st"]
+    np.testing.assert_allclose(st_default, qw / (flux_scale * cp_air), rtol=1e-6)
+
+    # an explicit cp wins
+    st_explicit = run_wall(ds, cp=1005.0, **inputs)["st"]
+    np.testing.assert_allclose(st_explicit, qw / (flux_scale * 1005.0), rtol=1e-6)

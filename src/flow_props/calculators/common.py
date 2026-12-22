@@ -22,6 +22,7 @@ from typing import TypeVar
 import numpy as np
 from cfd_io.dataset import Dataset, StructuredGrid
 from cfd_io.dataset import Field as FlowField
+from gas_models.constants import R_AIR
 from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -126,7 +127,7 @@ STATIONS_BLOCK = """\
 # list = [10, 50, 100, 200]
 """
 
-GAS_BLOCK = """\
+GAS_BLOCK = f"""\
 #--------------------------------------------------
 # optional gas overrides (otherwise read HDF5 attrs or flow_conditions.json)
 #--------------------------------------------------
@@ -134,7 +135,7 @@ GAS_BLOCK = """\
 # Specific heat ratio.
 # gamma        = 1.4
 # Specific gas constant [J/(kg K)].
-# gas_constant = 287.05
+# gas_constant = {R_AIR:.7g}
 """
 
 
@@ -345,52 +346,65 @@ def resolve_stations(ds: Dataset, stations_cfg: StationsConfig) -> list[int]:
 
 
 def resolve_gas_properties(
-    gas_cfg: GasConfig, attrs: dict, fname: Path, *, required: bool, needed_for: str
+    gas_cfg: GasConfig, attrs: dict, fname: Path, *, needed_for: str
 ) -> tuple[float, float]:
-    """Resolve gas constants for calculations that need them.
+    """Resolve the gas constants of a calculation that needs them.
 
-    The values come from the [gas] overrides first, then the dataset's HDF5 attributes
-    (``gamma``, ``r_gas``), then a ``flow_conditions.json`` next to the solution file.
+    Each value comes from the first source that gives it: the config's [gas] table,
+    then the dataset's HDF5 attributes (``gamma``, ``r_gas``), then a
+    ``flow_conditions.json`` next to the solution file. There is no default gas: a
+    calculation that doesn't use the values doesn't call this.
 
     Args:
         gas_cfg: Validated [gas] table.
         attrs: Dataset attributes.
         fname: Solution file (its folder may hold flow_conditions.json).
-        required: Whether the calculation needs the values at all; without them it
-            gets air's (1.4, 287.05), which it doesn't use.
         needed_for: What needs them, for the error message (e.g. "the entropy layer").
 
     Returns:
         Specific heat ratio and gas constant [J/(kg K)].
 
     Raises:
-        ValueError: If a required value is missing everywhere, or out of range.
+        ValueError: If a value is missing from every source (the message says where to
+            set it), or out of range.
     """
-    if not required:
-        return 1.4, 287.05
 
-    # read HDF5 attributes first; the sibling flow-conditions file fills gaps
-    values = {
-        "gamma": _metadata_number(attrs.get("gamma")),
-        "gas_constant": _metadata_number(attrs.get("r_gas")),
-    }
+    # explicit values first: the config's [gas] table
+    gamma = gas_cfg.gamma
+    gas_constant = gas_cfg.gas_constant
+
+    # then the solution file's HDF5 attributes
+    if gamma is None:
+        gamma = _metadata_number(attrs.get("gamma"))
+    if gas_constant is None:
+        gas_constant = _metadata_number(attrs.get("r_gas"))
+
+    # then a flow_conditions.json next to the solution file, read only for a gap
     conditions_path = fname.parent / "flow_conditions.json"
-    if None in values.values() and conditions_path.is_file():
+    has_gap = gamma is None or gas_constant is None
+    if has_gap and conditions_path.is_file():
         with conditions_path.open(encoding="utf-8") as stream:
             conditions = json.load(stream)
-        for key, source_key in (("gamma", "gamma"), ("gas_constant", "r_gas")):
-            if values[key] is None:
-                values[key] = _metadata_number(conditions.get(source_key))
+        if gamma is None:
+            gamma = _metadata_number(conditions.get("gamma"))
+        if gas_constant is None:
+            gas_constant = _metadata_number(conditions.get("r_gas"))
 
-    gamma = gas_cfg.gamma if gas_cfg.gamma is not None else values["gamma"]
-    gas_constant = (
-        gas_cfg.gas_constant if gas_cfg.gas_constant is not None else values["gas_constant"]
-    )
-    if gamma is None or gas_constant is None:
+    # check: a value no source gives is an error, with where to set it (no default gas)
+    missing = []
+    if gamma is None:
+        missing.append("gamma")
+    if gas_constant is None:
+        missing.append("r_gas")
+    if missing:
         raise ValueError(
-            f"{needed_for} needs gamma and r_gas: set them in the HDF5 attributes or "
-            "flow_conditions.json, or as [gas] overrides"
+            f"{needed_for} needs gamma and r_gas, and neither the config nor {fname.name} "
+            f"gives {' or '.join(missing)}: set them in the config's [gas] table (gamma = 1.4, "
+            f"gas_constant = {R_AIR:.7g} for air) or as HDF5 attributes gamma and r_gas "
+            "of the solution file (or in a flow_conditions.json next to it)"
         )
+
+    # validate the values from the file (the config's are checked when it is read)
     if gamma <= 1.0 or gas_constant <= 0.0:
         raise ValueError("gamma must exceed 1 and gas constant must be positive")
 

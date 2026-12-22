@@ -131,21 +131,19 @@ def test_gas_metadata_prefers_overrides_then_hdf5_then_json(tmp_path):
     )
 
     gamma, gas_constant = resolve_gas_properties(
-        GasConfig(), {"gamma": "[1.4, '-']"}, input_path, required=True, needed_for="test"
+        GasConfig(), {"gamma": "[1.4, '-']"}, input_path, needed_for="test"
     )
     assert (gamma, gas_constant) == (1.4, 300.0)
 
     gamma, gas_constant = resolve_gas_properties(
-        GasConfig(gas_constant=287.05), {}, input_path, required=True, needed_for="test"
+        GasConfig(gas_constant=287.05), {}, input_path, needed_for="test"
     )
     assert (gamma, gas_constant) == (1.3, 287.05)
 
 
 def test_gas_metadata_missing_names_who_needs_it(tmp_path):
     with pytest.raises(ValueError, match="the entropy layer needs gamma"):
-        resolve_gas_properties(
-            GasConfig(), {}, tmp_path / "a.h5", required=True, needed_for="the entropy layer"
-        )
+        resolve_gas_properties(GasConfig(), {}, tmp_path / "a.h5", needed_for="the entropy layer")
 
 
 # --------------------------------------------------

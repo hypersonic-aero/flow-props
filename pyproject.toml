@@ -28,6 +28,7 @@ keywords = ["boundary-layer", "entropy-layer", "shock", "cfd", "flow-properties"
 dependencies = [
     "numpy>=1.24.0",
     "cfd-io>=0.2.0",
+    "gas-models>=0.1.0",
     "typer>=0.9.0",
     "pydantic>=2.0",
 ]

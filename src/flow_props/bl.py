@@ -1,9 +1,13 @@
 """Boundary layer integral properties: delta, delta_star, theta, H."""
 
+# --------------------------------------------------
+# load necessary modules
+# --------------------------------------------------
 from __future__ import annotations
 
 import numpy as np
 from cfd_io.dataset import Dataset
+from gas_models.constants import R_AIR
 
 # --------------------------------------------------
 # public constants
@@ -24,7 +28,7 @@ def total_enthalpy_profile(
     u: np.ndarray,
     temp: np.ndarray,
     gamma: float = 1.4,
-    gas_constant: float = 287.05,
+    gas_constant: float = R_AIR,
 ) -> np.ndarray:
     """Compute total enthalpy for a wall-normal profile.
 
@@ -77,7 +81,7 @@ def enthalpy_boundary_layer_thickness(
     h_edge: float,
     threshold: float = 0.99,
     gamma: float = 1.4,
-    gas_constant: float = 287.05,
+    gas_constant: float = R_AIR,
 ) -> float:
     """Compute boundary layer thickness from a total-enthalpy ratio criterion.
 
@@ -107,7 +111,7 @@ def htot_derivative_thickness(
     u: np.ndarray,
     temp: np.ndarray,
     gamma: float = 1.4,
-    gas_constant: float = 287.05,
+    gas_constant: float = R_AIR,
 ) -> float:
     """Compute BL thickness from the minimum of d(h_tot)/d_eta (Bertin criterion).
 
@@ -181,7 +185,7 @@ def boundary_layer_edge(
     h_edge: float | None = None,
     gradient_threshold: float = 0.0,
     gamma: float = 1.4,
-    gas_constant: float = 287.05,
+    gas_constant: float = R_AIR,
 ) -> float:
     """Compute boundary layer thickness from a named edge criterion.
 
@@ -317,7 +321,7 @@ def bl_properties(
     h_edge: float | None = None,
     gradient_threshold: float = 0.0,
     gamma: float = 1.4,
-    gas_constant: float = 287.05,
+    gas_constant: float = R_AIR,
 ) -> dict[str, float]:
     """Compute standard boundary layer integral properties for one profile.
 
@@ -387,7 +391,7 @@ def run_bl(
     criterion: str = BL_EDGE_VELOCITY_RATIO,
     gradient_threshold: float = 0.0,
     gamma: float = 1.4,
-    gas_constant: float = 287.05,
+    gas_constant: float = R_AIR,
 ) -> list[dict[str, float]]:
     """Extract profiles and compute boundary layer properties at selected stations.
 

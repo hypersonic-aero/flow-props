@@ -168,6 +168,34 @@ def test_entropy_layer_run_needs_gas_constants(tmp_path):
     assert "the entropy layer needs gamma and r_gas" in result.output
 
 
+def test_bl_htot_derivative_needs_gas_constants(tmp_path):
+    """Without gamma and r_gas anywhere, htot_derivative says where to set them."""
+    # a solution without gamma and r_gas attributes, no [gas] table, no flow_conditions.json
+    _write_solution(tmp_path, boundary_layer_solution())
+    path = _write_config(tmp_path, "bl", '[bl]\ncriterion = "htot_derivative"\n')
+
+    result = runner.invoke(app, ["bl", "run", "-c", str(path)])
+
+    assert result.exit_code == 1
+    assert result.output.startswith("error: ")
+    assert "the htot_derivative criterion needs gamma and r_gas" in result.output
+    assert "[gas] table" in result.output
+    assert "HDF5 attributes gamma and r_gas" in result.output
+    assert not (tmp_path / "bl_properties.dat").exists()
+
+
+def test_bl_velocity_ratio_runs_without_gas_constants(tmp_path):
+    """A criterion that doesn't use gamma and r_gas runs without them anywhere."""
+    # the same solution and config as above, with the velocity-ratio criterion
+    _write_solution(tmp_path, boundary_layer_solution())
+    path = _write_config(tmp_path, "bl", '[bl]\ncriterion = "velocity_ratio"\n')
+
+    result = runner.invoke(app, ["bl", "run", "-c", str(path)])
+
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "bl_properties.dat").is_file()
+
+
 def test_profiles_run_writes_one_zone_per_station(tmp_path):
     _write_solution(tmp_path, boundary_layer_solution())
     path = _write_config(tmp_path, "profiles", "[stations]\nlist = [1, 4]\n")
