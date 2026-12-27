@@ -3,6 +3,7 @@
 Python tool suite to extract flow properties from CFD data, such as boundary layer thickness, entropy layer thickness and the shock.
 
 [![Test](https://github.com/hypersonic-aero/flow-props/actions/workflows/test.yml/badge.svg)](https://github.com/hypersonic-aero/flow-props/actions/workflows/test.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23004383.svg)](https://doi.org/10.5281/zenodo.23004383)
 [![PyPI](https://img.shields.io/pypi/v/flow-props)](https://pypi.org/project/flow-props/)
 [![Docs](https://img.shields.io/badge/docs-zensical-blue)](https://hypersonic-aero.github.io/flow-props/)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
